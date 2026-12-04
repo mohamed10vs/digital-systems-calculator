@@ -1,78 +1,187 @@
+import os
+
+try:
+    import pyfiglet
+except ImportError:
+    pyfiglet = None
+
+
+def clear():
+    os.system("cls" if os.name == "nt" else "clear")
+
+
+def title(text):
+    clear()
+    if pyfiglet:
+        print(pyfiglet.figlet_format(text))
+    else:
+        print(f"=== {text} ===")
+
+
+def pause():
+    try:
+        input("Press Enter to continue ...")
+    except (EOFError, KeyboardInterrupt):
+        pass
+
+
+def ask_float(msg, positive=False, non_zero=False):
+    while True:
+        try:
+            raw = input(msg).strip().replace(",", ".")
+            x = float(raw)
+        except ValueError:
+            print("Please enter a number, try again.")
+            continue
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return None
+        if x != x or x in (float("inf"), float("-inf")):
+            print("That number is not valid, try again.")
+        elif positive and x <= 0:
+            print("The number must be greater than 0.")
+        elif non_zero and x == 0:
+            print("The number must not be 0.")
+        else:
+            return x
+
+
+def ask_int(msg, minimum=None, maximum=None):
+    while True:
+        try:
+            x = int(input(msg).strip())
+        except ValueError:
+            print("Please enter a whole number, try again.")
+            continue
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return None
+        if minimum is not None and x < minimum:
+            print(f"The number must be at least {minimum}.")
+        elif maximum is not None and x > maximum:
+            print(f"The number must be at most {maximum}.")
+        else:
+            return x
+
+
 def ohm():
-    print("1) V   2) I   3) R")
-    c = input("Choose: ")
+    title("ohm")
+    print("1) V (volt)   2) I (ampere)   3) R (ohm)")
+    c = input("Choose: ").strip()
     if c == "1":
-        i = float(input("I (A): "))
-        r = float(input("R (ohm): "))
-        print(f"V = {i * r:.2f} V")
+        i = ask_float("I - current (A): ")
+        r = ask_float("R - resistance (ohm): ")
+        if i is not None and r is not None:
+            print(f"V = {i * r:.2f} V (volt)")
     elif c == "2":
-        v = float(input("V (V): "))
-        r = float(input("R (ohm): "))
-        print(f"I = {v / r:.4f} A")
+        v = ask_float("V - voltage (V): ")
+        r = ask_float("R - resistance (ohm): ", non_zero=True)
+        if v is not None and r is not None:
+            print(f"I = {v / r:.4f} A (ampere)")
     elif c == "3":
-        v = float(input("V (V): "))
-        i = float(input("I (A): "))
-        print(f"R = {v / i:.2f} ohm")
+        v = ask_float("V - voltage (V): ")
+        i = ask_float("I - current (A): ", non_zero=True)
+        if v is not None and i is not None:
+            print(f"R = {v / i:.2f} ohm")
+    else:
+        print("Wrong choice")
+    pause()
 
 
 def series():
-    n = int(input("How many resistors: "))
+    title("series")
+    n = ask_int("How many resistors: ", minimum=1, maximum=1000)
+    if n is None:
+        return
     total = 0
     for k in range(n):
-        total += float(input(f"R{k+1}: "))
+        r = ask_float(f"R{k+1} (ohm): ")
+        if r is None:
+            return
+        total += r
     print(f"R total = {total:.2f} ohm")
+    pause()
 
 
 def parallel():
-    n = int(input("How many resistors: "))
+    title("parallel")
+    n = ask_int("How many resistors: ", minimum=1, maximum=1000)
+    if n is None:
+        return
     inv = 0
     for k in range(n):
-        inv += 1 / float(input(f"R{k+1}: "))
-    print(f"R total = {1 / inv:.2f} ohm")
+        r = ask_float(f"R{k+1} (ohm): ", non_zero=True)
+        if r is None:
+            return
+        inv += 1 / r
+    if inv == 0:
+        print("These values cancel out, no total can be computed.")
+    else:
+        print(f"R total = {1 / inv:.2f} ohm")
+    pause()
 
 
 def convert():
-    num = int(input("Decimal number: "))
-    print(f"Binary: {bin(num)[2:]}")
-    print(f"Hex: {hex(num)[2:].upper()}")
+    title("convert")
+    num = ask_int("Decimal number (base 10): ", minimum=0)
+    if num is None:
+        return
+    print(f"Binary (base 2): {bin(num)[2:]}")
+    print(f"Hex (base 16): {hex(num)[2:].upper()}")
+    pause()
 
 
 def led():
-    vs = float(input("Vs (V): "))
-    vf = float(input("Vf (V): "))
-    i = float(input("I (mA): ")) / 1000
-    if i <= 0:
-        print("Current must be more than 0")
-    elif vf >= vs:
-        print("Vf must be less than Vs - check your numbers")
-    else:
-        print(f"R = {(vs - vf) / i:.0f} ohm")
+    title("led")
+    vs = ask_float("Vs - source voltage (V): ", positive=True)
+    if vs is None:
+        return
+    while True:
+        vf = ask_float("Vf - LED forward voltage (V): ", positive=True)
+        if vf is None:
+            return
+        if vf >= vs:
+            print("Vf must be less than Vs, try again.")
+        else:
+            break
+    i = ask_float("I - LED current (mA): ", positive=True)
+    if i is None:
+        return
+    print(f"R = {(vs - vf) / (i / 1000):.0f} ohm")
+    pause()
 
 
 def main():
     while True:
-        print("\n=== Digital Systems Calculator ===")
+        title("Calculate")
+        print("=== Digital Systems Calculator ===")
         print("1) Ohm's Law")
         print("2) Series resistance")
         print("3) Parallel resistance")
         print("4) Decimal to Binary/Hex")
         print("5) LED resistor")
         print("0) Exit")
-        c = input("Choice: ")
-        if c == "1":
-            ohm()
-        elif c == "2":
-            series()
-        elif c == "3":
-            parallel()
-        elif c == "4":
-            convert()
-        elif c == "5":
-            led()
-        elif c == "0":
+        try:
+            c = input("Choice: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print("\nGoodbye")
             break
-        else:
-            print("Wrong choice")
+        try:
+            if c == "1": ohm()
+            elif c == "2": series()
+            elif c == "3": parallel()
+            elif c == "4": convert()
+            elif c == "5": led()
+            elif c == "0":
+                print("Goodbye")
+                break
+            else:
+                print("Wrong choice")
+                pause()
+        except Exception as e:
+            print(f"Something went wrong: {e}")
+            pause()
 
 
-main()
+if __name__ == "__main__":
+    main()
