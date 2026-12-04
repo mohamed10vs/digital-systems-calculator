@@ -1,6 +1,6 @@
 # Digital Systems Calculator
 
-A small command-line program in Python 3 for basic digital and electronics calculations. It runs as a text menu and needs no extra libraries.
+A small command-line program in Python 3 for basic digital and electronics calculations. It runs as a text menu and needs no extra libraries. (If `pyfiglet` is installed, the screen titles use it. It is optional.)
 
 ## How to run
 
@@ -18,6 +18,12 @@ python3 main.py
 | 4 | Converts a decimal number to binary and hex |
 | 5 | LED resistor: finds the resistor needed from Vs, Vf and current (mA) |
 | 0 | Exit |
+
+## Units and input
+
+- Every question and result shows its unit: V (volt), A (ampere), mA (milliampere), ohm. Conversion shows Binary (base 2) and Hex (base 16).
+- Input is checked. Letters, empty input, zero where it cannot be used (division), and out-of-range values do not crash the program. It asks again instead.
+- Ctrl+C or end of input exits cleanly.
 
 ## Checked examples
 
